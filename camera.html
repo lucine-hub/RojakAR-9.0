@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>RojakAR</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <script src="https://aframe.io/releases/1.2.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.3.2/aframe/build/aframe-ar.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/aframe-extras@6.1.1/dist/aframe-extras.min.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Righteous&display=swap" rel="stylesheet">
+
+    <style>
+
+      #cartPanel .btn-clear,
+#cartPanel .btn-close{
+  font-family: 'Righteous', sans-serif;
+}
+
+      body { margin: 0; overflow: hidden; }
+      
+      /* HUD container */
+      #hud { 
+        position: absolute;
+        left: 50%;
+        top: 80px;
+        transform: translateX(-50%);
+        width: 90%;
+        max-width: 420px;
+        z-index: 999999;
+        font-family: 'Righteous', sans-serif;
+        background: rgba(255,255,255,0.95);
+        padding: 16px;
+        border-radius: 16px;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+        pointer-events: none;
+        display: none;
+      }
+      
+      .bar { 
+        height: 28px;
+        border-radius: 14px;
+        background: #e0e0e0;
+        overflow: hidden;
+        box-shadow: inset 0 2px 4px rgba(0,0,0,.15);
+        border: 3px solid #666;
+      }
+      
+      .fill { 
+        height: 100%;
+        width: 0%;
+        transition: width .1s linear;
+        background: linear-gradient(90deg, #4ade80, #22c55e, #16a34a);
+      }
+      
+      .label { 
+        margin-top: 10px;
+        text-align: center;
+        font-size: 18px;
+        font-weight: bold;
+        color: #111;
+      }
+      
+      #toast { 
+        position: absolute;
+        left: 50%;
+        bottom: 100px;
+        transform: translateX(-50%);
+        background: #16a34a;
+        color: #fff;
+        padding: 20px 32px;
+        border-radius: 16px;
+        font-size: 20px;
+        font-weight: bold;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity .25s ease;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+        z-index: 999999;
+        white-space: nowrap;
+      }
+      #toast.show { opacity: 1; }
+      
+      .claimed-pulse { animation: pulse 0.8s ease 2; }
+      @keyframes pulse {
+        0%, 100% { filter: drop-shadow(0 0 0px rgba(50,205,50,.0)); }
+        50% { filter: drop-shadow(0 0 14px rgba(50,205,50,.9)); }
+      }
+      
+      .home-btn {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        z-index: 1000000;
+        background: #f9b233;
+        color: white;
+        text-decoration: none;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        box-shadow: 0 4px 8px rgba(0,0,0,.3);
+      }
+
+      /* Player badge */
+      .player-badge {
+        position: absolute;
+        left: 20px;
+        top: 20px;
+        z-index: 1000000;
+        display:flex;
+        gap:8px;
+        align-items:center;
+        background: rgba(255,255,255,0.95);
+        padding:6px 10px;
+        border-radius: 10px;
+        box-shadow: 0 4px 12px rgba(0,0,0,.2);
+        font-family: 'Righteous', sans-serif;
+        pointer-events: auto;
+      }
+      .player-name { font-weight:600; color:#0f172a; }
+      .player-score { 
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        color: white;
+        padding: 4px 10px;
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 14px;
+        box-shadow: 0 2px 6px rgba(0,0,0,.15);
+      }
+      .logout-small { background:#ef4444; color:white; border:none; padding:6px 8px; border-radius:8px; cursor:pointer; font-family: 'Righteous', sans-serif; }
+
+      /* Cart UI */
+      .cart-btn {
+        position: absolute;
+        left: 20px;
+        top: 80px;
+        z-index: 1000000;
+        background: #0ea5a4;
+        color: #fff;
+        border: none;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        box-shadow: 0 4px 8px rgba(0,0,0,.3);
+        cursor: pointer;
+      }
+      #cartPanel {
+        position: absolute;
+        left: 20px;
+        top: 150px;
+        width: 320px;
+        max-height: 60vh;
+        overflow: auto;
+        background: rgba(255,255,255,0.98);
+        padding: 12px;
+        border-radius: 12px;
+        z-index: 1000000;
+        display: none;
+        box-shadow: 0 8px 24px rgba(0,0,0,.5);
+        pointer-events: auto;
+        font-family: 'Righteous', sans-serif;
+      }
+      #cartPanel h3 { margin: 0 0 8px 0; font-size: 18px; }
+      .cart-item { display:flex; justify-content:space-between; padding:8px; border-radius:8px; margin-bottom:6px; background:#f5f5f5; align-items:center; gap:8px; }
+      .cart-item .name { font-weight:600; }
+      .cart-item .type { font-size:12px; color:#666; margin-left:6px; }
+      .cart-item .points { 
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        color: white;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-weight: 700;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .cart-empty { color:#666; text-align:center; padding:8px; }
+      .cart-controls { display:flex; justify-content:space-between; gap:8px; margin-top:8px; }
+      .cart-controls button { padding:8px 10px; border-radius:8px; border:none; cursor:pointer; }
+      .btn-clear { background:#fcb72e; color:#f9f8f8; }
+      .btn-close { background:#101C3E; color:#f9f8f8; }
+
+      /* Leaderboard Button */
+      .leaderboard-btn {
+        position: absolute;
+        right: 20px;
+        top: 80px;
+        z-index: 1000000;
+        background: #fdb72e;
+        color: #f9f8f8;
+        border: none;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        box-shadow: 0 4px 8px rgba(0,0,0,.3);
+        cursor: pointer;
+      }
+
+      /* Leaderboard Panel */
+/* Leaderboard Panel */
+#leaderboardPanel {
+  position: absolute;
+  right: 20px;
+  top: 150px;
+  width: 340px;
+  max-height: 70vh;
+  overflow: auto;
+  background: rgba(255, 255, 255, 0.98);
+  padding: 16px;
+  border-radius: 12px;
+  z-index: 1000000;
+  display: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  pointer-events: auto;
+  font-family: 'Righteous', sans-serif;
+  color: #101C3E;
+}
+
+#leaderboardPanel h3 {
+  margin: 0 0 12px 0;
+  font-size: 20px;
+  text-align: center;
+  color: #101C3E;
+  font-weight: 700;
+}
+
+.leaderboard-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.leaderboard-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  color: #101C3E;
+  font-weight: 500;
+}
+
+.leaderboard-item.current-player {
+  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  border: 2px solid #fdb72e;
+}
+
+.rank {
+  font-size: 18px;
+  font-weight: 700;
+  min-width: 30px;
+  text-align: center;
+  color: #101C3E;
+}
+
+.player-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.player-info .name {
+  font-weight: 600;
+  color: #101C3E;
+}
+
+.player-info .score {
+  font-size: 14px;
+  color: #475569;
+}
+
+.leaderboard-controls {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.leaderboard-controls button {
+  flex: 1;
+  padding: 10px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+  font-family: 'Righteous', sans-serif;
+}
+
+.btn-refresh {
+  background: #fcb72e;
+  color: #f9f8f8;
+}
+
+.btn-close-leaderboard {
+  background: #101C3E;
+  color: #f9f8f8;
+}
+
+.no-data {
+  text-align: center;
+  color: #64748b;
+  padding: 20px;
+  font-style: italic;
+}
+
+    </style>
+  </head>
+
+  <body>
+    <!-- PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL HERE -->
+    <script>
+      const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzN3oAbU9OrTf7oyjsrmhWFPuIWQUuiNYH9kLGn_QnxpmzAjQEXWk73Chdj64FYFmci/exec';
+    </script>
+
+    <a-scene
+      embedded
+      arjs="sourceType: webcam; debugUIEnabled: false;"
+      vr-mode-ui="enabled: false"
+      renderer="logarithmicDepthBuffer: true; colorManagement: true; exposure: 6.5; toneMapping: ACESFilmic; physicallyCorrectLights: true; antialias: true;">
+      
+      <a-light type="ambient" color="#ffffff" intensity="12"></a-light>
+      <a-light type="directional" color="#fff6da" position="0 10 0" intensity="12" castShadow="true"></a-light>
+      <a-light type="directional" color="#ffffff" position="0 -8 0" intensity="10"></a-light>
+      <a-light type="directional" color="#ffffff" position="10 4 0" intensity="8"></a-light>
+      <a-light type="directional" color="#ffffff" position="-10 4 0" intensity="8"></a-light>
+      <a-light type="directional" color="#ffffff" position="0 4 10" intensity="8"></a-light>
+      <a-light type="directional" color="#ffffff" position="0 4 -10" intensity="8"></a-light>
+      <a-light type="hemisphere" color="#ffffff" groundColor="#f5f5f5" intensity="10"></a-light>
+      
+      <a-entity light="type: point; color: #ffffff; intensity: 8; distance: 30;" position="0 5 5"></a-entity>
+      <a-entity light="type: point; color: #ffffff; intensity: 8; distance: 30;" position="-5 2 -5"></a-entity>
+      <a-entity light="type: point; color: #ffffff; intensity: 8; distance: 30;" position="5 2 -5"></a-entity>
+      <a-entity light="type: point; color: #fffbe8; intensity: 6; distance: 15;" position="0 1 0"></a-entity>
+      
+      <a-entity id="camLight" light="type: spot; color: #ffffff; intensity: 12; angle: 75; penumbra: 0.7; distance: 30;"></a-entity>
+
+
+
+      <!-- Markers & ingredient models -->
+      <a-marker id="rice" type="pattern" url="./assets/markers/nasi.patt">
+        <a-entity id="riceModel" gltf-model="./assets/nasi.glb" scale="2 2 2" material="emissive: #ffffff; emissiveIntensity: 2.5;"></a-entity>
+      </a-marker>
+
+      <a-marker id="sambal" type="pattern" url="./assets/markers/sambal.patt">
+        <a-entity id="sambalModel" gltf-model="./assets/sambal.glb" scale="2 2 2" material="emissive: #ff9999; emissiveIntensity: 2.2;"></a-entity>
+      </a-marker>
+
+      <a-marker id="ikan" type="pattern" url="./assets/markers/ikanbilis.patt">
+        <a-entity id="ikanModel" gltf-model="./assets/ikanbilis.glb" scale="2 2 2" material="emissive: #eeeeee; emissiveIntensity: 2.2;"></a-entity>
+      </a-marker>
+
+      <a-marker id="daun" type="pattern" url="./assets/markers/daunpisang.patt">
+        <a-entity id="daunModel" gltf-model="./assets/daunpisang.glb" scale="2 2 2" material="emissive: #88ff88; emissiveIntensity: 2.4;"></a-entity>
+      </a-marker>
+
+      <a-marker id="tofu" type="pattern" url="./assets/markers/tauhu.patt">
+        <a-entity id="tofuModel" gltf-model="./assets/tauhu.glb" scale="2 2 2" material="emissive: #fff5cc; emissiveIntensity: 2.2;"></a-entity>
+      </a-marker>
+
+      <a-marker id="cucumber" type="pattern" url="./assets/markers/timun.patt">
+        <a-entity id="cucumberModel" gltf-model="./assets/timun.glb" scale="2 2 2" material="emissive: #88ff88; emissiveIntensity: 2.2;"></a-entity>
+      </a-marker>
+
+      <a-marker id="sosrojak" type="pattern" url="./assets/markers/sosrojak.patt">
+        <a-entity id="sosrojakModel" gltf-model="./assets/sosrojak.glb" scale="2 2 2" material="emissive: #ff9999; emissiveIntensity: 2.2;"></a-entity>
+      </a-marker>
+
+      <a-marker id="pineapple" type="pattern" url="./assets/markers/nanas.patt">
+        <a-entity id="pineappleModel" gltf-model="./assets/nanas.glb" scale="2 2 2" material="emissive: #fff5cc; emissiveIntensity: 2.2;"></a-entity>
+      </a-marker>
+
+      <a-marker id="curry" type="pattern" url="./assets/markers/kari.patt">
+        <a-entity id="curryModel" gltf-model="./assets/kari.glb" scale="2 2 2" material="emissive: #ff9999; emissiveIntensity: 2.2;"></a-entity>
+      </a-marker>
+
+      <a-marker id="water" type="pattern" url="./assets/markers/air.patt">
+        <a-entity id="waterModel" gltf-model="./assets/air.glb" scale="2 2 2" material="emissive: #ffffff; emissiveIntensity: 2.2;"></a-entity>
+      </a-marker>
+
+      <a-marker id="ghee" type="pattern" url="./assets/markers/ghee.patt">
+        <a-entity id="gheeModel" gltf-model="./assets/ghee.glb" scale="2 2 2" material="emissive: #fff5cc; emissiveIntensity: 2.2;"></a-entity>
+      </a-marker>
+
+      <a-marker id="flour" type="pattern" url="./assets/markers/tepung.patt">
+        <a-entity id="flourModel" gltf-model="./assets/tepung.glb" scale="2 2 2" material="emissive: #fff5cc; emissiveIntensity: 2.2;"></a-entity>
+      </a-marker>
+
+      <a-marker id="bao" type="pattern" url="./assets/markers/bao.patt">
+        <a-entity id="baoModel" gltf-model="./assets/bao.glb" scale="2 2 2" material="emissive: #ffffff; emissiveIntensity: 2.2;"></a-entity>
+      </a-marker>
+
+      <a-marker id="basket" type="pattern" url="./assets/markers/basket.patt">
+        <a-entity id="basketModel" gltf-model="./assets/basket.glb" scale="2 2 2" material="emissive: #fff5cc; emissiveIntensity: 2.2;"></a-entity>
+      </a-marker>
+
+      <a-marker id="hargow" type="pattern" url="./assets/markers/hargow.patt">
+        <a-entity id="hargowModel" gltf-model="./assets/hargow.glb" scale="2 2 2" material="emissive: #fff5cc; emissiveIntensity: 2.2;"></a-entity>
+      </a-marker>
+
+      <a-marker id="siumai" type="pattern" url="./assets/markers/siumai.patt">
+        <a-entity id="siumaiModel" gltf-model="./assets/siumai.glb" scale="2 2 2" material="emissive: #fff5cc; emissiveIntensity: 2.2;"></a-entity>
+      </a-marker>
+
+      <a-entity id="nasiLemakModel" gltf-model="./assets/nasilemak.glb" scale="2 2 2" position="0 0.5 0" rotation="90 0 0" visible="false" shadow="receive: true; cast: true" material="emissive: #ffffff; emissiveIntensity: 3;"></a-entity>
+      <!-- Animation that plays once, then switches back -->
+<a-entity
+  id="nasiLemakAnim"
+  gltf-model="./assets/NasiLemakBaruAnimateTadi.glb"
+  scale="0.5 0.5 0.5"
+  position="0 0.5 0"
+  rotation="90 0 0"
+  visible="false"
+  material="emissive: #ffffff; emissiveIntensity: 3;"
+  animation-mixer="clip:*; loop:once; clampWhenFinished:true; timeScale:1">
+</a-entity>
+
+      <a-entity id="rotiCanaiModel" gltf-model="./assets/roticanai.glb" scale="2 2 2" position="0 0.5 0" rotation="90 0 0" visible="false" material="emissive: #ffffff; emissiveIntensity: 3;"></a-entity>
+           <!-- Animation that plays once, then switches back -->
+<a-entity
+  id="rotiCanaiAnim"
+  gltf-model="./assets/RotiCanaiBaruAnimateTadi.glb"
+  scale="0.5 0.5 0.5"
+  position="0 0.5 0"
+  rotation="90 0 0"
+  visible="false"
+  material="emissive: #ffffff; emissiveIntensity: 3;"
+  animation-mixer="clip:*; loop:once; clampWhenFinished:true; timeScale:1">
+</a-entity>
+      <a-entity id="rojakModel" gltf-model="./assets/rojak.glb" scale="2 2 2" position="0 0.5 0" rotation="90 0 0" visible="false" material="emissive: #ffffff; emissiveIntensity: 3;"></a-entity>
+<a-entity
+  id="rojakAnim"
+  gltf-model="./assets/RojakBaruAnimateTadi.glb"
+  scale="0.5 0.5 0.5"
+  position="0 0.5 0"
+  rotation="90 0 0"
+  visible="false"
+  material="emissive: #ffffff; emissiveIntensity: 3;"
+  animation-mixer="clip:*; loop:once; clampWhenFinished:true; timeScale:1">
+</a-entity>
+      <a-entity id="dimSumModel" gltf-model="./assets/dimsum.glb" scale="2 2 2" position="0 0.5 0" rotation="90 0 0" visible="false" material="emissive: #ffffff; emissiveIntensity: 3;"></a-entity>
+<a-entity
+  id="dimSumAnim"
+  gltf-model="./assets/DimsumSetBaruAnimateTadi.glb"
+  scale="0.5 0.5 0.5"
+  position="0 0.5 0"
+  rotation="90 0 0"
+  visible="false"
+  material="emissive: #ffffff; emissiveIntensity: 3;"
+  animation-mixer="clip:*; loop:once; clampWhenFinished:true; timeScale:1">
+</a-entity>
+
+      <a-entity camera id="cameraRig"></a-entity>
+    </a-scene>
+
+    <div id="hud">
+      <div class="bar"><div class="fill" id="fill"></div></div>
+      <div class="label" id="label">Scanning…</div>
+    </div>
+    <div id="toast"></div>
+    <a href="index.html" class="home-btn" title="Main menu">🏠</a>
+
+    <div class="player-badge" id="playerBadge" style="display:none;">
+      <div class="player-name" id="playerNameBadge"></div>
+      <div class="player-score" id="playerScoreBadge">0 pts</div>
+      <button id="logoutBtnSmall" class="logout-small">Logout</button>
+    </div>
+
+    <button id="cartBtn" class="cart-btn" aria-label="Open cart">🧺</button>
+    <div id="cartPanel" role="dialog" aria-hidden="true">
+      <h3>Claimed Items</h3>
+      <div id="cartList"></div>
+      <div class="cart-controls">
+        <button id="clearCart" class="btn-clear">Clear</button>
+        <button id="closeCart" class="btn-close">Close</button>
+      </div>
+    </div>
+
+    <button id="leaderboardBtn" class="leaderboard-btn" aria-label="Open leaderboard">🏆</button>
+    <div id="leaderboardPanel" role="dialog" aria-hidden="true">
+      <h3>🏆 Top Players</h3>
+      <div id="leaderboardList" class="leaderboard-list"></div>
+      <div class="leaderboard-controls">
+        <button id="refreshLeaderboard" class="btn-refresh">Refresh</button>
+        <button id="closeLeaderboard" class="btn-close-leaderboard">Close</button>
+      </div>
+    </div>
+
+    <script>
+      const currentPlayer = localStorage.getItem('playerName');
+      if (!currentPlayer) {
+        window.location.href = 'login.html';
+      }
+
+      // 🔓 Unlock dish sound on first user interaction (required on mobile)
+let dishSoundUnlocked = false;
+
+function unlockDishSoundOnce() {
+  if (dishSoundUnlocked) return;
+
+  const audio = document.getElementById('dishSound');
+  if (!audio) return;
+
+  audio.play().then(() => {
+    // Immediately stop so user doesn't hear this
+    audio.pause();
+    audio.currentTime = 0;
+    dishSoundUnlocked = true;
+    console.log('🔊 dish sound unlocked');
+  }).catch(err => {
+    console.log('Dish sound unlock failed:', err);
+  });
+}
+
+// First touch or click anywhere will unlock audio once
+window.addEventListener('touchstart', unlockDishSoundOnce, { once: true });
+window.addEventListener('click', unlockDishSoundOnce, { once: true });
+
+      const claimsKey = 'claims_' + encodeURIComponent((currentPlayer || '').trim().toLowerCase());
+      const scoreKey = 'score_' + encodeURIComponent((currentPlayer || '').trim().toLowerCase());
+
+      let playerScore = 0;
+
+      const playerBadge = document.getElementById('playerBadge');
+      const playerNameBadge = document.getElementById('playerNameBadge');
+      const playerScoreBadge = document.getElementById('playerScoreBadge');
+      const logoutBtnSmall = document.getElementById('logoutBtnSmall');
+      
+      if (currentPlayer) {
+        playerNameBadge.textContent = currentPlayer;
+        playerBadge.style.display = 'flex';
+      }
+      
+      logoutBtnSmall.addEventListener('click', () => {
+        localStorage.removeItem('playerName');
+        window.location.href = 'login.html';
+      });
+
+      const ingredientNames = {
+        rice: "Rice", sambal: "Sambal", ikan: "Anchovy", daun: "Banana Leaf",
+        tofu: "Tofu", cucumber: "Cucumber", sosrojak: "Rojak Sauce", pineapple: "Pineapple",
+        curry: "Curry", water: "Water", ghee: "Ghee", flour: "Flour",
+        bao: "Bao", basket: "Steamer Basket", hargow: "Har Gow", siumai: "Siu Mai"
+      };
+
+      const ingredientPoints = {
+        pineapple: 10, cucumber: 10, daun: 10, water: 10, flour: 10,
+        tofu: 20, sambal: 20, ikan: 20, ghee: 20, curry: 20, hargow: 20, siumai: 20, basket: 20,
+        sosrojak: 30, rice: 30, bao: 30
+      };
+
+      const dishNames = {
+        nasilemak: 'Nasi Lemak',
+        rojak: 'Rojak',
+        roticanai: 'Roti Canai',
+        dimsum: 'Dim Sum'
+      };
+      
+      const dishPoints = {
+        rojak: 20,
+        nasilemak: 30,
+        roticanai: 10,
+        dimsum: 40
+      };
+
+      const detected = {
+        rice:false,sambal:false,ikan:false,daun:false,
+        tofu:false,cucumber:false,sosrojak:false,pineapple:false,
+        curry:false,water:false,ghee:false,flour:false,
+        bao:false,basket:false,hargow:false,siumai:false
+      };
+      
+      const claimed = {
+        rice:false,sambal:false,ikan:false,daun:false,
+        tofu:false,cucumber:false,sosrojak:false,pineapple:false,
+        curry:false,water:false,ghee:false,flour:false,
+        bao:false,basket:false,hargow:false,siumai:false,
+        nasilemak:false, rojak:false, roticanai:false, dimsum:false
+      };
+
+      const hud = document.getElementById('hud');
+      const fill = document.getElementById('fill');
+      const labelEl = document.getElementById('label');
+      const toast = document.getElementById('toast');
+
+      // ✅ static dish models
+      const nasiLemakModel = document.getElementById('nasiLemakModel');
+      const rotiCanaiModel = document.getElementById('rotiCanaiModel');
+      const rojakModel     = document.getElementById('rojakModel');
+      const dimSumModel    = document.getElementById('dimSumModel');
+
+      // ✅ animated dish models
+      const nasiLemakAnim  = document.getElementById('nasiLemakAnim');
+      const rotiCanaiAnim  = document.getElementById('rotiCanaiAnim');
+      const rojakAnim      = document.getElementById('rojakAnim');
+      const dimSumAnim     = document.getElementById('dimSumAnim');
+
+
+      const ingredientModels = [
+        document.getElementById('riceModel'), document.getElementById('sambalModel'),
+        document.getElementById('ikanModel'), document.getElementById('daunModel'),
+        document.getElementById('tofuModel'), document.getElementById('cucumberModel'),
+        document.getElementById('sosrojakModel'), document.getElementById('pineappleModel'),
+        document.getElementById('curryModel'), document.getElementById('waterModel'),
+        document.getElementById('gheeModel'), document.getElementById('flourModel'),
+        document.getElementById('baoModel'), document.getElementById('basketModel'),
+        document.getElementById('hargowModel'), document.getElementById('siumaiModel')
+      ];
+
+      const camLight = document.getElementById('camLight');
+      const cameraRig = document.getElementById('cameraRig');
+
+      const cartBtn = document.getElementById('cartBtn');
+      const cartPanel = document.getElementById('cartPanel');
+      const cartList = document.getElementById('cartList');
+      const clearCartBtn = document.getElementById('clearCart');
+      const closeCartBtn = document.getElementById('closeCart');
+
+      const leaderboardBtn = document.getElementById('leaderboardBtn');
+      const leaderboardPanel = document.getElementById('leaderboardPanel');
+      const leaderboardList = document.getElementById('leaderboardList');
+      const refreshLeaderboardBtn = document.getElementById('refreshLeaderboard');
+      const closeLeaderboardBtn = document.getElementById('closeLeaderboard');
+
+      let loadingId = null;
+      let loadingTick = null;
+      let progress = 0;
+
+      // Google Sheets API functions
+      async function sendToGoogleSheets(action, data) {
+        try {
+          const response = await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify({ action, ...data })
+          });
+          const result = await response.json();
+          console.log('📤 Server response for ' + action + ':', result);
+          return result;
+        } catch (error) {
+          console.error('Google Sheets error:', error);
+          return { success: false, error };
+        }
+      }
+
+      async function saveScoreToSheets() {
+        await sendToGoogleSheets('saveScore', {
+          username: currentPlayer,
+          score: playerScore
+        });
+      }
+
+      async function saveClaimToSheets(itemName, itemType, points) {
+        await sendToGoogleSheets('saveClaim', {
+          username: currentPlayer,
+          itemName: itemName,
+          itemType: itemType,
+          points: points
+        });
+      }
+
+      async function getLeaderboardFromSheets() {
+  try {
+    const response = await fetch(GOOGLE_SCRIPT_URL + '?action=getLeaderboard');
+    
+    if (!response.ok) {
+      console.error('Response not OK:', response.status);
+      return [];
+    }
+    
+    const data = await response.json();
+    
+    // ✅ FIX: Return empty array if no data
+    if (!data.success || !data.data) {
+      return [];
+    }
+    
+    return data.data;
+  } catch (error) {
+    console.error('Leaderboard fetch error:', error);
+    return [];
+  }
+}
+
+      function saveClaims() {
+        try {
+          const payload = {};
+          Object.keys(claimed).forEach(k => { if (claimed[k]) payload[k] = true; });
+          localStorage.setItem(claimsKey, JSON.stringify(payload));
+          
+          // Also save to Google Sheets for cross-device sync
+          saveClaimsToSheets(payload);
+        } catch (err) {
+          console.warn('Failed to save claims', err);
+        }
+      }
+      
+      // Save claimed items to Google Sheets
+      async function saveClaimsToSheets(claimedItems) {
+        try {
+          console.log('📤 Saving claims to server:', claimedItems);
+          const claimsString = JSON.stringify(claimedItems);
+          console.log('📤 Claims string:', claimsString);
+          
+          await sendToGoogleSheets('savePlayerClaims', {
+            username: currentPlayer,
+            claims: claimsString
+          });
+          console.log('📤 Claims sent to server');
+        } catch (err) {
+          console.warn('Failed to save claims to sheets:', err);
+        }
+      }
+      
+      // Load claims from Google Sheets (for cross-device sync)
+      async function loadClaimsFromSheets() {
+        try {
+          console.log('📥 Loading claims from server for:', currentPlayer);
+          const response = await fetch(GOOGLE_SCRIPT_URL + '?action=getPlayerClaims&username=' + encodeURIComponent(currentPlayer));
+          const data = await response.json();
+          
+          console.log('📥 Server claims response:', data);
+          
+          if (data.success && data.claims) {
+            let serverClaims;
+            
+            // Handle if claims is already an object or a string
+            if (typeof data.claims === 'string') {
+              serverClaims = JSON.parse(data.claims);
+            } else {
+              serverClaims = data.claims;
+            }
+            
+            console.log('📥 Parsed claims:', serverClaims);
+            
+            // Check if there are any claims
+            const hasAnyClaims = Object.keys(serverClaims).some(k => serverClaims[k] === true);
+            
+            if (hasAnyClaims) {
+              // Merge server claims with local claims (union - keep both)
+              let hasNewClaims = false;
+              let newClaimCount = 0;
+              Object.keys(serverClaims).forEach(k => {
+                if (serverClaims[k] && claimed.hasOwnProperty(k)) {
+                  if (!claimed[k]) {
+                    hasNewClaims = true;
+                    newClaimCount++;
+                  }
+                  claimed[k] = true;
+                }
+              });
+              
+              // Save merged claims to localStorage
+              localStorage.setItem(claimsKey, JSON.stringify(serverClaims));
+              
+              // Update UI if there are new claims
+              if (hasNewClaims) {
+                updateCart();
+                showToast(`Synced ${newClaimCount} new item${newClaimCount > 1 ? 's' : ''} from cloud`);
+                console.log('✅ New claims synced from server:', serverClaims);
+              }
+              return true;
+            } else {
+              console.log('ℹ️ No claims found on server');
+            }
+          }
+          return false;
+        } catch (err) {
+          console.warn('Failed to load claims from sheets:', err);
+          return false;
+        }
+      }
+      
+      // Load score from Google Sheets (for cross-device sync)
+      async function loadScoreFromSheets(silent = false) {
+        try {
+          const response = await fetch(GOOGLE_SCRIPT_URL + '?action=getPlayerScore&username=' + encodeURIComponent(currentPlayer));
+          const data = await response.json();
+          
+          if (data.success && data.score !== undefined) {
+            const serverScore = data.score || 0;
+            const localScore = playerScore || 0;
+            
+            // Take the higher score (don't lose progress from either device)
+            if (serverScore > localScore) {
+              playerScore = serverScore;
+              localStorage.setItem(scoreKey, playerScore.toString());
+              updateScoreDisplay();
+              if (!silent) {
+                console.log('✅ Updated score from server:', playerScore);
+              }
+              return true;
+            } else if (localScore > serverScore) {
+              console.log('ℹ️ Local score higher, keeping local:', localScore);
+              // Save local score to server to sync it
+              saveScoreToSheets();
+            } else {
+              if (!silent) {
+                console.log('✅ Scores match:', playerScore);
+              }
+            }
+            return true;
+          }
+          return false;
+        } catch (err) {
+          console.warn('Failed to load score from sheets', err);
+          return false;
+        }
+      }
+
+      function saveScore() {
+        try {
+          localStorage.setItem(scoreKey, playerScore.toString());
+          saveScoreToSheets();
+        } catch (err) {
+          console.warn('Failed to save score', err);
+        }
+      }
+
+      function loadScore() {
+        try {
+          const raw = localStorage.getItem(scoreKey);
+          if (raw) {
+            playerScore = parseInt(raw) || 0;
+            updateScoreDisplay();
+          }
+        } catch (err) {
+          console.warn('Failed to load score', err);
+        }
+      }
+
+      function updateScoreDisplay() {
+        playerScoreBadge.textContent = `${playerScore} pts`;
+      }
+
+      function addPoints(ingredientId) {
+        const points = ingredientPoints[ingredientId] || 0;
+        if (points > 0) {
+          playerScore += points;
+          updateScoreDisplay();
+          saveScore();
+          saveClaimToSheets(ingredientNames[ingredientId], 'Ingredient', points);
+        }
+      }
+
+      function addDishPoints(dishId) {
+        const pts = dishPoints[dishId] || 0;
+        if (pts > 0) {
+          playerScore += pts;
+          updateScoreDisplay();
+          saveScore();
+          saveClaimToSheets(dishNames[dishId], 'Dish', pts);
+        }
+      }
+
+      function loadClaims() {
+        try {
+          const raw = localStorage.getItem(claimsKey);
+          if (!raw) return;
+          const obj = JSON.parse(raw);
+          Object.keys(claimed).forEach(k => claimed[k] = !!obj[k]);
+          updateCart();
+        } catch (err) {
+          console.warn('Failed to load claims', err);
+        }
+      }
+
+      // Initial load from localStorage
+      loadScore();
+      loadClaims();
+      
+      // Then try to sync from server (for cross-device support)
+      async function initialSync() {
+        const hasLocalScore = localStorage.getItem(scoreKey);
+        const hasLocalClaims = localStorage.getItem(claimsKey);
+        
+        console.log('🔄 Initial sync check - hasLocalScore:', !!hasLocalScore, 'hasLocalClaims:', !!hasLocalClaims);
+        
+        // ALWAYS sync score from server for cross-device support
+        console.log('📱 Syncing score from server...');
+        await loadScoreFromSheets();
+        
+        // If no local claims data, try to load from server (cross-device login)
+        if (!hasLocalClaims) {
+          console.log('📱 No local claims found, checking server...');
+          await loadClaimsFromSheets();
+        } else {
+          // Even if we have local claims, check if they're empty
+          try {
+            const localClaimsData = JSON.parse(hasLocalClaims);
+            const hasAnyClaims = Object.keys(localClaimsData).some(k => localClaimsData[k] === true);
+            
+            if (!hasAnyClaims) {
+              console.log('📱 Local claims empty, trying server...');
+              await loadClaimsFromSheets();
+            }
+          } catch (e) {
+            console.log('📱 Error parsing local claims, trying server...');
+            await loadClaimsFromSheets();
+          }
+        }
+      }
+      
+      // Run initial sync
+      initialSync();
+
+// ✅ NEW: Periodic sync for real-time cross-device updates
+let syncInterval;
+
+async function periodicSync() {
+  try {
+    // Sync score from server (silent mode to reduce console noise)
+    await loadScoreFromSheets(true);
+    
+    // Sync claims from server (this will show toast if new claims found)
+    await loadClaimsFromSheets();
+    
+  } catch (error) {
+    console.error('Periodic sync error:', error);
+  }
+}
+
+// Start periodic sync every 15 seconds
+syncInterval = setInterval(periodicSync, 15000);
+
+// Also sync when page becomes visible (user switches back to app)
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    console.log('📱 Page visible - syncing...');
+    periodicSync();
+  }
+});
+
+// Cleanup on page unload
+window.addEventListener('beforeunload', () => {
+  if (syncInterval) {
+    clearInterval(syncInterval);
+  }
+});
+
+// Auto-sync with server on page load - IMPROVED VERSION
+async function syncWithServer() {
+  try {
+    console.log('🔍 Checking server sync...');
+    const response = await fetch(GOOGLE_SCRIPT_URL + '?action=getLeaderboard');
+    const data = await response.json();
+    
+    console.log('Server response:', data);
+    
+    if (data.success) {
+      const hasPlayers = data.data && data.data.length > 0;
+      console.log('Has players on server:', hasPlayers);
+      
+      const hasLocalData = Object.values(claimed).some(v => v === true) || playerScore > 0;
+      console.log('Has local data:', hasLocalData, 'Score:', playerScore);
+      
+      // ✅ ONLY clear local data if:
+      // 1. Server has NO players at all (admin cleared everything)
+      // 2. AND we have local data that needs to be cleared
+      // This prevents clearing data for new players or during normal gameplay
+      if (!hasPlayers && hasLocalData) {
+        console.log('🔄 Server was cleared by admin - Resetting local storage');
+        
+        // Reset everything
+        Object.keys(claimed).forEach(k => claimed[k] = false);
+        playerScore = 0;
+        
+        // Clear localStorage completely
+        localStorage.removeItem(claimsKey);
+        localStorage.removeItem(scoreKey);
+        
+        // Hide all models
+        if (nasiLemakModel) nasiLemakModel.setAttribute('visible', false);
+        if (rotiCanaiModel) rotiCanaiModel.setAttribute('visible', false);
+        if (rojakModel) rojakModel.setAttribute('visible', false);
+        if (dimSumModel) dimSumModel.setAttribute('visible', false);
+        
+        // Update UI
+        updateScoreDisplay();
+        updateCart();
+        
+        showToast('Data synced with server');
+      } else if (hasPlayers) {
+        // If server has players, check if current player exists and sync score
+        const playerInServer = data.data.find(p => 
+          p.username && p.username.toLowerCase() === (currentPlayer || '').toLowerCase()
+        );
+        
+        if (playerInServer) {
+          console.log('✅ Player exists on server with score:', playerInServer.score);
+        } else {
+          console.log('ℹ️ Player not on server yet - will be added when they claim items');
+        }
+      }
+    }
+  } catch (error) {
+    console.error('❌ Sync error:', error);
+  }
+}
+
+// Call sync on page load
+syncWithServer();
+
+      function startScan(id) {
+        if (claimed[id]) return;
+        if (loadingId) return;
+        
+        loadingId = id;
+        progress = 0;
+        hud.style.display = 'block';
+        updateHud();
+
+        loadingTick = setInterval(() => {
+          if (!detected[id]) { 
+            cancelScan(); 
+            return; 
+          }
+          progress = Math.min(progress + 3.33, 100);
+          updateHud();
+          if (progress >= 100) {
+            finishScan(id);
+          }
+        }, 100);
+      }
+
+      function cancelScan() {
+        if (loadingTick) clearInterval(loadingTick);
+        loadingTick = null;
+        loadingId = null;
+        progress = 0;
+        hud.style.display = 'none';
+        fill.style.width = '0%';
+      }
+
+      function finishScan(id) {
+        if (loadingTick) clearInterval(loadingTick);
+        loadingTick = null;
+
+        claimed[id] = true;
+        loadingId = null;
+        hud.style.display = 'none';
+        fill.style.width = '0%';
+
+        const points = ingredientPoints[id] || 0;
+        showToast(`${ingredientNames[id]} claimed! +${points} pts`);
+        addPoints(id);
+        updateCart();
+        saveClaims();
+
+        setTimeout(() => checkIfDishComplete(), 800);
+      }
+
+      function checkIfDishComplete() {
+        const nasiLemakReady = claimed.rice && claimed.sambal && claimed.ikan && claimed.daun;
+        const rojakReady = claimed.tofu && claimed.cucumber && claimed.sosrojak && claimed.pineapple;
+        const rotiCanaiReady = claimed.curry && claimed.water && claimed.ghee && claimed.flour;
+        const dimSumReady = claimed.bao && claimed.basket && claimed.hargow && claimed.siumai;
+
+        if (nasiLemakReady && !claimed.nasilemak) {
+          claimDish('nasilemak', nasiLemakModel);
+        } else if (rojakReady && !claimed.rojak) {
+          claimDish('rojak', rojakModel);
+        } else if (rotiCanaiReady && !claimed.roticanai) {
+          claimDish('roticanai', rotiCanaiModel);
+        } else if (dimSumReady && !claimed.dimsum) {
+          claimDish('dimsum', dimSumModel);
+        }
+      }
+
+      function updateHud() {
+        fill.style.width = `${progress}%`;
+        labelEl.textContent = `Scanning ${ingredientNames[loadingId] || loadingId || ''}… ${Math.round(progress)}%`;
+      }
+
+      function showToast(text) {
+        toast.textContent = text;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 1400);
+      }
+
+// Play an animated dish, then restore the normal static dish view
+// Replace your existing playCinematicThenShowStatic function with this:
+
+function playCinematicThenShowStatic(animEl, staticEl, durationMs = 2500) {
+  if (!animEl || !staticEl) return;
+
+  // If GLB not ready yet, wait once then retry
+  if (!animEl.getObject3D('mesh')) {
+    animEl.addEventListener('model-loaded', () => {
+      playCinematicThenShowStatic(animEl, staticEl, durationMs);
+    }, { once: true });
+    return;
+  }
+
+  // 1) Hide all dishes + all animations first
+  [
+    nasiLemakModel, rotiCanaiModel, rojakModel, dimSumModel,
+    nasiLemakAnim, rotiCanaiAnim, rojakAnim, dimSumAnim
+  ].forEach(el => {
+    if (el) el.setAttribute('visible', false);
+  });
+
+  // 2) Hide all ingredients during cinematic
+  ingredientModels.forEach(m => {
+    if (m) m.setAttribute('visible', false);
+  });
+
+  // 3) Position animation in front of camera
+  animEl.setAttribute('position', { x: 0, y: 0, z: -1 });
+  animEl.setAttribute('rotation', { x: 90, y: 0, z: 0 });
+  animEl.setAttribute('scale', { x: 0.5, y: 0.5, z: 0.5 });
+
+  // Show ONLY the animation
+  animEl.setAttribute('visible', true);
+
+  // 4) Play GLTF animation
+  const mixer = animEl.components['animation-mixer'];
+  if (mixer) {
+    mixer.stopAction();
+    mixer.playAction();
+  }
+
+  // 5) After cinematic, hide anim and show static dish
+  setTimeout(() => {
+    animEl.setAttribute('visible', false);
+
+    // Check if any markers are currently visible
+    const anyMarkerVisible = Object.values(detected).some(v => v === true);
+
+    // Show ONLY the static dish you just claimed
+    [nasiLemakModel, rotiCanaiModel, rojakModel, dimSumModel].forEach(el => {
+      if (!el) return;
+      el.setAttribute('visible', el === staticEl);
+    });
+
+    // Ingredients stay hidden while the dish is displayed
+    ingredientModels.forEach(m => {
+      if (m) m.setAttribute('visible', false);
+    });
+
+    if (anyMarkerVisible) {
+      // Markers visible - position at center of markers with normal scale
+      updateCenterPosition();
+      resetAllScales();
+      resetAllRotations();
+    } else {
+      // ✅ FIX: No markers visible - keep dish in front of camera
+      // Use same position as animation, with appropriate scale
+      staticEl.setAttribute('position', { x: 0, y: 0, z: -1.5 });
+      staticEl.setAttribute('scale', { x: 0.6, y: 0.6, z: 0.6 });
+      staticEl.object3D.rotation.set(
+        THREE.MathUtils.degToRad(90),
+        THREE.MathUtils.degToRad(0),
+        THREE.MathUtils.degToRad(0)
+      );
+    }
+
+    glowEffect(staticEl);
+  }, durationMs);
+}
+
+
+
+function claimDish(dishName, dishModel) {
+  if (claimed[dishName]) return;
+
+  if (loadingId) {
+    setTimeout(() => claimDish(dishName, dishModel), 800);
+    return;
+  }
+
+  claimed[dishName] = true;
+  loadingId = dishName;
+  progress = 0;
+  hud.style.display = 'block';
+  labelEl.textContent = `Preparing ${dishNames[dishName]}…`;
+
+  loadingTick = setInterval(() => {
+    progress = Math.min(progress + 3.33, 100);
+    fill.style.width = `${progress}%`;
+    labelEl.textContent = `Preparing ${dishNames[dishName]}… ${Math.round(progress)}%`;
+
+    if (progress >= 100) {
+      clearInterval(loadingTick);
+      loadingTick = null;
+      loadingId = null;
+      hud.style.display = 'none';
+      fill.style.width = '0%';
+
+      const pts = dishPoints[dishName] || 0;
+      if (pts > 0) {
+        addDishPoints(dishName);
+        showToast(`${dishNames[dishName]} claimed! +${pts} pts`);
+      } else {
+        showToast(`${dishNames[dishName]} claimed!`);
+      }
+
+      // 🔊 play sound when dish completed
+      playDishSound();
+
+
+
+      // ✅ play cinematic by dish
+      if (dishName === 'nasilemak') {
+        playCinematicThenShowStatic(nasiLemakAnim, nasiLemakModel);
+      } else if (dishName === 'roticanai') {
+        playCinematicThenShowStatic(rotiCanaiAnim, rotiCanaiModel);
+      } else if (dishName === 'rojak') {
+        playCinematicThenShowStatic(rojakAnim, rojakModel);
+      } else if (dishName === 'dimsum') {
+        playCinematicThenShowStatic(dimSumAnim, dimSumModel);
+      } else {
+        toggleDish(dishModel);
+        glowEffect(dishModel);
+      }
+
+      updateCart();
+      saveClaims();
+    }
+  }, 100);
+}
+
+      function checkForCompleteDish() {
+        const nasiLemakDetected = detected.rice && detected.sambal && detected.ikan && detected.daun;
+        const rojakDetected = detected.tofu && detected.cucumber && detected.sosrojak && detected.pineapple;
+        const rotiCanaiDetected = detected.curry && detected.water && detected.ghee && detected.flour;
+        const dimSumDetected = detected.bao && detected.basket && detected.hargow && detected.siumai;
+
+        const nasiLemakClaimed = claimed.rice && claimed.sambal && claimed.ikan && claimed.daun;
+        const rojakClaimed = claimed.tofu && claimed.cucumber && claimed.sosrojak && claimed.pineapple;
+        const rotiCanaiClaimed = claimed.curry && claimed.water && claimed.ghee && claimed.flour;
+        const dimSumClaimed = claimed.bao && claimed.basket && claimed.hargow && claimed.siumai;
+
+        if (nasiLemakDetected && nasiLemakClaimed && !claimed.nasilemak) {
+          cancelScan();
+          claimDish('nasilemak', nasiLemakModel);
+        } else if (rojakDetected && rojakClaimed && !claimed.rojak) {
+          cancelScan();
+          claimDish('rojak', rojakModel);
+        } else if (rotiCanaiDetected && rotiCanaiClaimed && !claimed.roticanai) {
+          cancelScan();
+          claimDish('roticanai', rotiCanaiModel);
+        } else if (dimSumDetected && dimSumClaimed && !claimed.dimsum) {
+          cancelScan();
+          claimDish('dimsum', dimSumModel);
+        }
+      }
+
+      function toggleDish(dishModel) {
+        dishModel.setAttribute('visible', true);
+        ingredientModels.forEach(model => model.setAttribute('visible', false));
+        updateCenterPosition();
+        resetAllScales();
+        resetAllRotations();
+      }
+
+      function updateCenterPosition() {
+        const positions = [];
+        Object.keys(detected).forEach(id => {
+          if (detected[id]) {
+            const marker = document.querySelector(`#${id}`);
+            if (marker) {
+              const pos = marker.object3D.position;
+              positions.push({ x: pos.x, y: pos.y, z: pos.z });
+            }
+          }
+        });
+        if (positions.length === 0) return;
+        const avgX = positions.reduce((s, p) => s + p.x, 0) / positions.length;
+        const avgY = positions.reduce((s, p) => s + p.y, 0) / positions.length;
+        const avgZ = positions.reduce((s, p) => s + p.z, 0) / positions.length;
+        const activeDish = [nasiLemakModel, rojakModel, rotiCanaiModel, dimSumModel].find(m => m.getAttribute('visible'));
+        if (activeDish) activeDish.object3D.position.set(avgX, avgY + 0.3, avgZ);
+      }
+
+      function glowEffect(targetModel) {
+        let glow = 3;
+        let up = true;
+        const interval = setInterval(() => {
+          targetModel.setAttribute('material', `emissive: #ffffff; emissiveIntensity: ${glow.toFixed(1)}`);
+          if (up) glow += 0.2; else glow -= 0.2;
+          if (glow >= 6) up = false;
+          if (glow <= 3) {
+            up = true;
+            clearInterval(interval);
+            targetModel.setAttribute('material', 'emissive: #ffffff; emissiveIntensity: 3;');
+          }
+        }, 100);
+      }
+
+      function resetAllScales() {
+        const defaults = {
+          riceModel: {x:2,y:2,z:2}, sambalModel: {x:2,y:2,z:2},
+          ikanModel: {x:2,y:2,z:2}, daunModel: {x:2,y:2,z:2},
+          tofuModel: {x:2,y:2,z:2}, cucumberModel: {x:2,y:2,z:2},
+          sosrojakModel: {x:2,y:2,z:2}, pineappleModel: {x:2,y:2,z:2},
+          curryModel: {x:2,y:2,z:2}, waterModel: {x:2,y:2,z:2},
+          gheeModel: {x:2,y:2,z:2}, flourModel: {x:2,y:2,z:2},
+          baoModel: {x:2,y:2,z:2}, basketModel: {x:2,y:2,z:2},
+          hargowModel: {x:2,y:2,z:2}, siumaiModel: {x:2,y:2,z:2},
+          nasiLemakModel: {x:2,y:2,z:2}, dimSumModel: {x:2,y:2,z:2},
+          rotiCanaiModel: {x:2,y:2,z:2}, rojakModel: {x:2,y:2,z:2}
+        };
+        Object.keys(defaults).forEach(id => {
+          const model = document.getElementById(id);
+          if (model) model.setAttribute('scale', defaults[id]);
+        });
+      }
+
+      function resetAllRotations() {
+        const defaults = {
+          riceModel: {x:0,y:0,z:0}, sambalModel: {x:0,y:0,z:0},
+          ikanModel: {x:0,y:0,z:0}, daunModel: {x:0,y:0,z:0},
+          tofuModel: {x:0,y:0,z:0}, cucumberModel: {x:0,y:0,z:0},
+          sosrojakModel: {x:0,y:0,z:0}, pineappleModel: {x:0,y:0,z:0},
+          curryModel: {x:0,y:0,z:0}, waterModel: {x:0,y:0,z:0},
+          gheeModel: {x:0,y:0,z:0}, flourModel: {x:0,y:0,z:0},
+          baoModel: {x:0,y:0,z:0}, basketModel: {x:0,y:0,z:0},
+          hargowModel: {x:0,y:0,z:0}, siumaiModel: {x:0,y:0,z:0},
+          nasiLemakModel: {x:90,y:0,z:0}, dimSumModel: {x:90,y:0,z:0},
+          rotiCanaiModel: {x:90,y:0,z:0}, rojakModel: {x:90,y:0,z:0}
+        };
+        Object.keys(defaults).forEach(id => {
+          const model = document.getElementById(id);
+          if (model) {
+            const r = defaults[id];
+            model.object3D.rotation.set(
+              THREE.MathUtils.degToRad(r.x),
+              THREE.MathUtils.degToRad(r.y),
+              THREE.MathUtils.degToRad(r.z)
+            );
+          }
+        });
+      }
+
+      function updateCart() {
+  cartList.innerHTML = '';
+  const items = [];
+
+  // Collect claimed ingredients
+  Object.keys(ingredientNames).forEach(k => {
+    if (claimed[k]) items.push({ 
+      key: k, 
+      name: ingredientNames[k], 
+      type: 'Ingredient',
+      points: ingredientPoints[k] || 0
+    });
+  });
+
+  // Collect claimed dishes
+  Object.keys(dishNames).forEach(k => {
+    if (claimed[k]) items.push({ 
+      key: k, 
+      name: dishNames[k], 
+      type: 'Dish',
+      points: dishPoints[k] || 0
+    });
+  });
+
+  // ✅ FIX: Always show empty state if no items
+  if (items.length === 0) {
+    cartList.innerHTML = '<div class="cart-empty">No items claimed yet.</div>';
+    return;
+  }
+
+  // Display items
+  items.forEach(it => {
+    const el = document.createElement('div');
+    el.className = 'cart-item';
+    el.innerHTML = `
+      <div>
+        <div class="name">${it.name}</div>
+        <div class="type">${it.type}</div>
+      </div>
+      ${it.points > 0 ? `<div class="points">+${it.points}</div>` : ''}
+    `;
+    cartList.appendChild(el);
+  });
+}
+
+// LEADERBOARD FIX: Update the updateLeaderboard function around line 740
+async function updateLeaderboard() {
+  leaderboardList.innerHTML = '<div class="no-data">Loading...</div>';
+  
+  try {
+    const scores = await getLeaderboardFromSheets();
+
+    leaderboardList.innerHTML = '';
+
+    // ✅ FIX: Always handle empty state properly
+    if (!scores || scores.length === 0) {
+      leaderboardList.innerHTML = '<div class="no-data">No players yet. Start playing!</div>';
+      return;
+    }
+
+    scores.forEach((player, index) => {
+      const rank = index + 1;
+      const isCurrentPlayer = player.username && player.username.toLowerCase() === (currentPlayer || '').toLowerCase();
+      
+      const item = document.createElement('div');
+      item.className = 'leaderboard-item' + (isCurrentPlayer ? ' current-player' : '');
+      
+      let medal = '';
+      if (rank === 1) medal = '🥇';
+      else if (rank === 2) medal = '🥈';
+      else if (rank === 3) medal = '🥉';
+      
+      item.innerHTML = `
+        <div class="rank">${medal || rank}</div>
+        <div class="player-info">
+          <div class="name">${player.username}${isCurrentPlayer ? ' (You)' : ''}</div>
+          <div class="score">${player.score || 0} points</div>
+        </div>
+      `;
+      leaderboardList.appendChild(item);
+    });
+  } catch (error) {
+    console.error('Leaderboard error:', error);
+    leaderboardList.innerHTML = '<div class="no-data">Failed to load leaderboard. Try refreshing.</div>';
+  }
+}
+
+      // ✅ FIX: Update clearCart to properly reset everything
+function clearCart() {
+  // Clear all claims
+  Object.keys(ingredientNames).forEach(k => claimed[k] = false);
+  Object.keys(dishNames).forEach(k => claimed[k] = false);
+
+  // Reset score
+  playerScore = 0;
+  updateScoreDisplay();
+
+  // Hide all dish models
+  nasiLemakModel.setAttribute('visible', false);
+  rotiCanaiModel.setAttribute('visible', false);
+  rojakModel.setAttribute('visible', false);
+  dimSumModel.setAttribute('visible', false);
+  
+  // Show ingredient models again
+  ingredientModels.forEach(m => m.setAttribute('visible', true));
+
+  // Reset scales and rotations
+  resetAllScales();
+  resetAllRotations();
+  updateCenterPosition();
+
+  // Save state
+  saveClaims();
+  saveScore();
+  
+  // Update cart UI
+  updateCart();
+  
+  showToast('Cart cleared - Score reset');
+}
+
+      cartBtn.addEventListener('click', () => {
+        const open = cartPanel.style.display === 'block';
+        cartPanel.style.display = open ? 'none' : 'block';
+        cartPanel.setAttribute('aria-hidden', open ? 'true' : 'false');
+        if (!open) {
+          // Just update cart from local data - don't sync with server
+          updateCart();
+        }
+      });
+      
+      closeCartBtn.addEventListener('click', () => {
+        cartPanel.style.display = 'none';
+        cartPanel.setAttribute('aria-hidden', 'true');
+      });
+      
+      clearCartBtn.addEventListener('click', clearCart);
+
+
+
+      leaderboardBtn.addEventListener('click', async () => {
+        const open = leaderboardPanel.style.display === 'block';
+        leaderboardPanel.style.display = open ? 'none' : 'block';
+        leaderboardPanel.setAttribute('aria-hidden', open ? 'true' : 'false');
+        if (!open) {
+          await updateLeaderboard();
+        }
+      });
+
+      closeLeaderboardBtn.addEventListener('click', () => {
+        leaderboardPanel.style.display = 'none';
+        leaderboardPanel.setAttribute('aria-hidden', 'true');
+      });
+
+      refreshLeaderboardBtn.addEventListener('click', () => {
+        updateLeaderboard();
+        showToast('Leaderboard refreshed!');
+      });
+
+      let isTouching = false;
+      let lastX = 0, lastY = 0;
+      let rotationData = new Map();
+      let initialDistance = 0;
+      let baseScale = new Map();
+
+      document.addEventListener('touchstart', e => {
+        isTouching = true;
+        lastX = e.touches[0].clientX;
+        lastY = e.touches[0].clientY;
+      });
+
+      document.addEventListener('touchmove', e => {
+        if (e.touches.length === 1 && isTouching) {
+          const deltaX = e.touches[0].clientX - lastX;
+          const deltaY = e.touches[0].clientY - lastY;
+          lastX = e.touches[0].clientX;
+          lastY = e.touches[0].clientY;
+
+          const allModels = [...ingredientModels, nasiLemakModel, rotiCanaiModel, dimSumModel, rojakModel];
+          allModels.forEach(model => {
+            if (!model || !model.getAttribute('visible')) return;
+            const id = model.getAttribute('id');
+            if (!rotationData.has(id)) rotationData.set(id, { x: 0, y: 0 });
+            const rot = rotationData.get(id);
+
+            rot.y += deltaX * 0.3;
+            rot.x -= deltaY * 0.3;
+            rotationData.set(id, rot);
+
+            model.object3D.rotation.x = THREE.MathUtils.degToRad(rot.x);
+            model.object3D.rotation.y = THREE.MathUtils.degToRad(rot.y);
+          });
+        } else if (e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+
+          const allModels = [...ingredientModels, nasiLemakModel, rotiCanaiModel, dimSumModel, rojakModel];
+
+          allModels.forEach(model => {
+            if (!model || !model.getAttribute('visible')) return;
+
+            const id = model.getAttribute('id');
+            if (!baseScale.has(id)) {
+              const s = model.getAttribute('scale');
+              baseScale.set(id, {
+                x: parseFloat(s.x || 1),
+                y: parseFloat(s.y || 1),
+                z: parseFloat(s.z || 1)
+              });
+            }
+
+            const base = baseScale.get(id);
+
+            if (initialDistance === 0) {
+              initialDistance = distance;
+            } else {
+              const scaleFactor = distance / initialDistance;
+              const newScale = {
+                x: Math.min(Math.max(base.x * scaleFactor, 0.5), 5),
+                y: Math.min(Math.max(base.y * scaleFactor, 0.5), 5),
+                z: Math.min(Math.max(base.z * scaleFactor, 0.5), 5)
+              };
+              model.setAttribute('scale', newScale);
+            }
+          });
+        }
+      });
+
+      document.addEventListener('touchend', e => {
+        isTouching = false;
+        if (e.touches.length < 2) initialDistance = 0;
+      });
+
+      cameraRig.addEventListener('componentchanged', e => {
+        if (e.detail.name === 'position') {
+          const pos = cameraRig.object3D.position;
+          camLight.object3D.position.set(pos.x, pos.y, pos.z);
+        }
+      });
+
+      document.querySelector('a-scene').addEventListener('loaded', function() {
+        function anyMarkersVisible() {
+          return Object.values(detected).some(v => v === true);
+        }
+function hideAllDishes() {
+  // hide static dish models
+  nasiLemakModel.setAttribute('visible', false);
+  rotiCanaiModel.setAttribute('visible', false);
+  rojakModel.setAttribute('visible', false);
+  dimSumModel.setAttribute('visible', false);
+
+  // hide animated versions too
+  nasiLemakAnim.setAttribute('visible', false);
+  rotiCanaiAnim.setAttribute('visible', false);
+  rojakAnim.setAttribute('visible', false);
+  dimSumAnim.setAttribute('visible', false);
+}
+
+function restoreViewWhenNoMarkers() {
+  // hide all dishes (static + anim)
+  nasiLemakModel.setAttribute('visible', false);
+  rotiCanaiModel.setAttribute('visible', false);
+  rojakModel.setAttribute('visible', false);
+  dimSumModel.setAttribute('visible', false);
+
+  nasiLemakAnim.setAttribute('visible', false);
+  rotiCanaiAnim.setAttribute('visible', false);
+  rojakAnim.setAttribute('visible', false);
+  dimSumAnim.setAttribute('visible', false);
+
+  // hide ingredients too
+  ingredientModels.forEach(m => { if (m) m.setAttribute('visible', false); });
+
+  resetAllScales();
+  resetAllRotations();
+}
+
+
+        Object.keys(detected).forEach(id => {
+          const marker = document.querySelector(`#${id}`);
+          const model = document.getElementById(id + 'Model');
+
+          if (!marker) {
+            console.warn(`Marker not found: ${id}`);
+            return;
+          }
+
+          marker.addEventListener('markerFound', () => {
+            detected[id] = true;
+
+            if (model) model.setAttribute('visible', true);
+
+            hideAllDishes();
+
+            if (!claimed[id]) startScan(id);
+            checkForCompleteDish();
+          });
+
+          marker.addEventListener('markerLost', () => {
+            detected[id] = false;
+
+            if (loadingId === id) cancelScan();
+
+            if (model) model.setAttribute('visible', false);
+
+            if (!anyMarkersVisible()) restoreViewWhenNoMarkers();
+          });
+        });
+
+        updateCart();
+        restoreViewWhenNoMarkers();
+      
+      
+      });
+  // SOUND PLAYER FUNCTION
+
+
+function playDishSound() {
+  const audio = document.getElementById('dishSound');
+  if (!audio) {
+    console.log('dishSound element not found');
+    return;
+  }
+
+  try {
+    console.log('Trying to play dish sound…');
+    audio.currentTime = 0;
+    const p = audio.play();
+    if (p && p.catch) {
+      p.catch(err => {
+        console.log('audio.play() blocked or failed:', err);
+      });
+    }
+  } catch (e) {
+    console.log('playDishSound error:', e);
+  }
+}
+
+
+    </script>
+    <audio id="dishSound" src="./assets/soundDish.mp3" preload="auto"></audio>
+
+  </body>
+</html>
