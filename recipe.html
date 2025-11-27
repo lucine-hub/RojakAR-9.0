@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recipes</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="recipe-screen">
+  <header class="recipe-header">
+
+    
+  <!-- Load Righteous font -->
+  <link href="https://fonts.googleapis.com/css2?family=Righteous&display=swap" rel="stylesheet">
+
+  <!-- Your main stylesheet -->
+  <link rel="stylesheet" href="style.css">
+
+    <h1>RECIPE </h1>
+    <img src="assets/TTlogo.png" alt="Thriving Talents Logo" class="recipe-logo">
+  </header>
+
+  <div class="recipe-grid">
+    <img src="assets/rojakrecipe.png" alt="Rojak" class="figma-card">
+    <img src="assets/nasilemakrecipe.png" alt="Nasi Lemak" class="figma-card">
+    <img src="assets/roticanairecipe.png" alt="Roti Canai" class="figma-card">
+    <img src="assets/dimsumsetrecipe.png" alt="Dim Sum" class="figma-card">
+  </div>
+
+  <button class="back-btn" id="backBtn">Back</button>
+
+
+<audio id="btnSound" src="./assets/Button.mp3" preload="auto"></audio>
+<script>
+  // play button click sound
+  function playBtnSound() {
+    const a = document.getElementById('btnSound');
+    if (!a) return;
+    a.currentTime = 0;
+    a.play().catch(() => {});
+  }
+
+  // Back button: play sound, then navigate
+  document.getElementById('backBtn').addEventListener('click', () => {
+    playBtnSound();
+    setTimeout(() => {
+      window.location.href = 'index.html';
+    }, 250); // delay so sound can be heard
+  });
+</script>
+
+</body>
+</html>

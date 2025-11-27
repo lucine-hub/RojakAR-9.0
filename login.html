@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Login - Rojak AR</title>
+
+  <!-- Import Righteous font -->
+  <link href="https://fonts.googleapis.com/css2?family=Righteous&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Righteous', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      background: #f9f8f8;
+      color: #101C3E;
+    }
+
+    .card {
+      background: #fff;
+      padding: 28px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(16, 28, 62, 0.1);
+      width: 320px;
+      text-align: center;
+      border-top: 6px solid #FDB72E;
+    }
+
+    h2 {
+      margin-top: 0;
+      color: #101C3E;
+      font-size: 28px;
+    }
+
+    p {
+      color: #6b7280;
+      margin-bottom: 16px;
+      font-size: 15px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      margin: 12px 0;
+      border-radius: 8px;
+      border: 2px solid #e5e7eb;
+      font-size: 16px;
+      font-family: 'Righteous', sans-serif;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      box-sizing: border-box;
+    }
+
+    input::placeholder {
+      color: #c1c5ce;
+      font-family: 'Righteous', sans-serif;
+    }
+
+    input:focus {
+      border-color: #FDB72E;
+      box-shadow: 0 0 0 3px rgba(253, 183, 46, 0.18);
+      outline: none;
+    }
+
+    button {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: none;
+      background: #FDB72E;
+      color: #101C3E;
+      font-weight: 600;
+      font-size: 16px;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.2s, transform 0.1s;
+      font-family: 'Righteous', sans-serif;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      line-height: 1;
+    }
+
+    button:hover {
+      background: #ffcb5e;
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .small {
+      font-size: 13px;
+      color: #6b7280;
+      margin-top: 8px;
+      font-family: 'Righteous', sans-serif;
+    }
+
+    .status {
+      font-size: 13px;
+      margin-top: 12px;
+      min-height: 18px;
+    }
+
+    .status.loading {
+      color: #6b7280;
+    }
+
+    .status.error {
+      color: #dc2626;
+    }
+
+    .status.success {
+      color: #16a34a;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <h2>Welcome</h2>
+    <p>Enter your name to continue</p>
+    <input id="nameInput" placeholder="Your name" autocomplete="name" />
+    <button id="loginBtn">Continue</button>
+    <div class="small">Your progress is synced to the cloud.</div>
+    <div id="status" class="status"></div>
+  </div>
+
+  <script>
+    // ⚠️ IMPORTANT: Replace this with your actual Google Apps Script Web App URL
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzN3oAbU9OrTf7oyjsrmhWFPuIWQUuiNYH9kLGn_QnxpmzAjQEXWk73Chdj64FYFmci/exec';
+
+    const input = document.getElementById('nameInput');
+    const btn = document.getElementById('loginBtn');
+    const status = document.getElementById('status');
+
+    function setStatus(message, type) {
+      status.textContent = message;
+      status.className = 'status ' + type;
+    }
+
+    async function registerWithServer(name, normalizedKey) {
+      try {
+        const response = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'text/plain',
+          },
+          body: JSON.stringify({
+            action: 'loginPlayer',
+            username: name
+          })
+        });
+
+        const result = await response.json();
+        
+        if (result.success) {
+          // Sync server data to localStorage using normalizedKey
+          if (result.claims) {
+            try {
+              const serverClaims = JSON.parse(result.claims);
+              const localClaims = JSON.parse(localStorage.getItem('claims_' + normalizedKey) || '{}');
+              
+              // Merge: keep union of local and server claims
+              const mergedClaims = { ...serverClaims, ...localClaims };
+              localStorage.setItem('claims_' + normalizedKey, JSON.stringify(mergedClaims));
+            } catch (e) {
+              console.warn('Could not parse claims:', e);
+            }
+          }
+          
+          // Sync score if server has higher (using normalizedKey)
+          if (result.score !== undefined) {
+            const localScore = parseInt(localStorage.getItem('score_' + normalizedKey) || '0');
+            if (result.score > localScore) {
+              localStorage.setItem('score_' + normalizedKey, result.score);
+            }
+          }
+          
+          return { success: true, isNewPlayer: result.isNewPlayer };
+        } else {
+          console.error('Server error:', result.error);
+          return { success: false, error: result.error };
+        }
+      } catch (error) {
+        console.error('Network error:', error);
+        return { success: false, error: error.message };
+      }
+    }
+function playButtonSound() {
+  const audio = document.getElementById('buttonSound');
+  if (!audio) {
+    console.log('buttonSound element not found');
+    return;
+  }
+
+  try {
+    audio.currentTime = 0;
+    const p = audio.play();
+    if (p && p.catch) {
+      p.catch(err => {
+        console.log('buttonSound play blocked or failed:', err);
+      });
+    }
+  } catch (e) {
+    console.log('playButtonSound error:', e);
+  }
+}
+
+    async function doLogin() {
+      const name = (input.value || '').trim();
+      if (!name) {
+        input.focus();
+        setStatus('Please enter your name', 'error');
+        return;
+      }
+
+      // Disable button and show loading
+      btn.disabled = true;
+      btn.textContent = 'Loading...';
+      setStatus('Connecting to server...', 'loading');
+
+      // Save to localStorage first
+      // Use normalized keys (lowercase + encoded) to match camera.html format
+      const normalizedKey = encodeURIComponent(name.trim().toLowerCase());
+      localStorage.setItem('playerName', name);
+      if (!localStorage.getItem('claims_' + normalizedKey)) {
+        localStorage.setItem('claims_' + normalizedKey, JSON.stringify({}));
+      }
+
+      // Register/update with server
+      const result = await registerWithServer(name, normalizedKey);
+
+      if (result.success) {
+        const msg = result.isNewPlayer ? 'Welcome, ' + name + '!' : 'Welcome back, ' + name + '!';
+        setStatus(msg, 'success');
+        
+        // Short delay to show success message
+        setTimeout(() => {
+          window.location.href = 'index.html';
+        }, 500);
+      } else {
+        // Still allow login even if server fails (offline mode)
+        setStatus('Offline mode - data saved locally', 'loading');
+        setTimeout(() => {
+          window.location.href = 'index.html';
+        }, 1000);
+      }
+    }
+
+    btn.addEventListener('click', () => {
+  playButtonSound();   // 🔊 play sound on tap
+  doLogin();           // then run your existing login logic
+});
+
+input.addEventListener('keydown', e => { 
+  if (e.key === 'Enter') {
+    doLogin();   // Only login - NO SOUND
+  }
+});
+
+
+    // Pre-fill existing name
+    const existing = localStorage.getItem('playerName');
+    if (existing) {
+      input.value = existing;
+    }
+  </script>
+<audio id="buttonSound" src="./assets/soundDish" preload="auto"></audio>
+</body>
+</html>
